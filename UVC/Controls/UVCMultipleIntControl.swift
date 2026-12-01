@@ -50,13 +50,17 @@ public final class UVCMultipleIntControl: UVCControl {
     }
 
     private func set1(_ val1: Int) -> Bool {
-        let newValue = (val1*3600) << 32 + (_current2*3600)
-        return setData(value: newValue, length: uvcSize)
+        return setData(value: combine(val1, _current2), length: uvcSize)
     }
 
     private func set2(_ val2: Int) -> Bool {
-        let newValue = (_current1*3600) << 32 + (val2*3600)
-        return setData(value: newValue, length: uvcSize)
+        return setData(value: combine(_current1, val2), length: uvcSize)
+    }
+
+    // Packs both values into one 8 byte payload. The second value is masked to its own 4 bytes,
+    // otherwise a negative second value borrows from the first one.
+    private func combine(_ val1: Int, _ val2: Int) -> Int {
+        return ((val1*3600) << 32) | ((val2*3600) & 0xFFFFFFFF)
     }
 
     private func configure() {
