@@ -59,6 +59,25 @@ final class NumberCaptureDeviceProperty: SliderCapableProperty, ObservableObject
         control.current = control.defaultValue
     }
 
+    /// Writes the value even if it matches the cached one, which can be stale after the camera
+    /// was in auto mode. With `confirm`, reads the value back and retries for a short time,
+    /// because a camera can ignore a write that arrives right after auto mode is turned off.
+    func apply(_ value: Float, confirm: Bool = true) async {
+        let target = Int(value)
+        for attempt in 0..<(confirm ? 6 : 1) {
+            if attempt > 0 {
+                try? await Task.sleep(nanoseconds: 150_000_000)
+            }
+            control.current = target
+            if control.getCurrent() == target {
+                break
+            }
+        }
+        await MainActor.run {
+            internalValue = value
+        }
+    }
+
     func update() {
         let newValue = control.getCurrent()
         sliderValue = Float(newValue)

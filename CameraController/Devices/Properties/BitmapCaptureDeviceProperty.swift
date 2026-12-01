@@ -40,6 +40,14 @@ final class BitmapCaptureDeviceProperty: ObservableObject {
         control.current = control.defaultValue
     }
 
+    /// Writes the value even if it matches the cached one.
+    func apply(_ value: UVCBitmapControl.BitmapValue) async {
+        control.current = value
+        await MainActor.run {
+            internalValue = value
+        }
+    }
+
     func write() {
         selected = control.current
     }
