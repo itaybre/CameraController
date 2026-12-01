@@ -89,23 +89,29 @@ final class DeviceController: ObservableObject {
                               focus: self.focusAbsolute.sliderValue)
     }
 
+    /// Applies a profile. Values are written one after another on a single task: each auto mode
+    /// is set before the value it controls, and that value is only confirmed when it is manual.
     func set(_ deviceSettings: DeviceSettings) {
-        self.exposureMode.selected = UVCBitmapControl.BitmapValue(rawValue: deviceSettings.exposureMode) ?? .auto
-        self.exposureTime.sliderValue = deviceSettings.exposureTime
-        self.gain.sliderValue = deviceSettings.gain
-        self.brightness.sliderValue = deviceSettings.brightness
-        self.contrast.sliderValue = deviceSettings.contrast
-        self.saturation.sliderValue = deviceSettings.saturation
-        self.sharpness.sliderValue = deviceSettings.sharpness
-        self.whiteBalanceAuto.isEnabled = deviceSettings.whiteBalanceAuto
-        self.whiteBalance.sliderValue = deviceSettings.whiteBalance
-        self.powerLineFrequency.sliderValue = deviceSettings.powerline
-        self.backlightCompensation.sliderValue = deviceSettings.backlightCompensation
-        self.zoomAbsolute.sliderValue = deviceSettings.zoom
-        self.panTiltAbsolute.sliderValue1 = deviceSettings.pan
-        self.panTiltAbsolute.sliderValue2 = deviceSettings.tilt
-        self.focusAuto.isEnabled = deviceSettings.focusAuto
-        self.focusAbsolute.sliderValue = deviceSettings.focus
+        let mode = UVCBitmapControl.BitmapValue(rawValue: deviceSettings.exposureMode) ?? .auto
+        let manualExposure = mode == .manual || mode == .shutterPriority
+
+        Task {
+            await exposureMode.apply(mode)
+            await exposureTime.apply(deviceSettings.exposureTime, confirm: manualExposure)
+            await gain.apply(deviceSettings.gain)
+            await brightness.apply(deviceSettings.brightness)
+            await contrast.apply(deviceSettings.contrast)
+            await saturation.apply(deviceSettings.saturation)
+            await sharpness.apply(deviceSettings.sharpness)
+            await whiteBalanceAuto.apply(deviceSettings.whiteBalanceAuto)
+            await whiteBalance.apply(deviceSettings.whiteBalance, confirm: !deviceSettings.whiteBalanceAuto)
+            await powerLineFrequency.apply(deviceSettings.powerline)
+            await backlightCompensation.apply(deviceSettings.backlightCompensation)
+            await zoomAbsolute.apply(deviceSettings.zoom)
+            await panTiltAbsolute.apply(deviceSettings.pan, deviceSettings.tilt)
+            await focusAuto.apply(deviceSettings.focusAuto)
+            await focusAbsolute.apply(deviceSettings.focus, confirm: !deviceSettings.focusAuto)
+        }
     }
 
     func resetDefault() {

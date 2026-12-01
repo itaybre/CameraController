@@ -42,6 +42,14 @@ final class BoolCaptureDeviceProperty: ObservableObject {
         control.isEnabled = control.defaultValue
     }
 
+    /// Writes the value even if it matches the cached one.
+    func apply(_ value: Bool) async {
+        control.isEnabled = value
+        await MainActor.run {
+            internalValue = value
+        }
+    }
+
     func write() {
         isEnabled = control.isEnabled
     }

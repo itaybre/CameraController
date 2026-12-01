@@ -77,6 +77,16 @@ final class MultipleCaptureDeviceProperty: ObservableObject {
         control.current2 = control.defaultValue2
     }
 
+    /// Writes both values even if they match the cached ones.
+    func apply(_ value1: Float, _ value2: Float) async {
+        control.current1 = Int(value1)
+        control.current2 = Int(value2)
+        await MainActor.run {
+            intervalValue1 = value1
+            intervalValue2 = value2
+        }
+    }
+
     func write() {
         sliderValue1 = Float(control.current1)
         sliderValue2 = Float(control.current2)
