@@ -14,8 +14,11 @@ final class ProfileManager: ObservableObject {
 
     @Published private(set) var profiles: [Profile] = []
 
-    private init() {
-        if let savedProfiles = UserDefaults.standard.object(forKey: "profiles") as? Data {
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let savedProfiles = defaults.object(forKey: "profiles") as? Data {
             let decoder = JSONDecoder()
             if let profiles = try? decoder.decode([Profile].self, from: savedProfiles) {
                 self.profiles = profiles
@@ -38,6 +41,10 @@ final class ProfileManager: ObservableObject {
         saveProfiles()
     }
 
+    func settings(for profile: Profile) -> DeviceSettings? {
+        profiles.first(where: { $0 == profile })?.settings
+    }
+
     func updateProfile(_ profile: Profile, _ settings: DeviceSettings) {
         guard let index = profiles.firstIndex(of: profile) else {
             return
@@ -51,7 +58,7 @@ final class ProfileManager: ObservableObject {
     private func saveProfiles() {
         let encoder = JSONEncoder()
         if let encoded = try? encoder.encode(profiles) {
-            UserDefaults.standard.set(encoded, forKey: "profiles")
+            defaults.set(encoded, forKey: "profiles")
         }
     }
 }

@@ -17,6 +17,7 @@ struct ProfileRow: View {
     var name: String
     var profile: ProfileType
     @State private var showIcons = false
+    @State private var confirmUpdate = false
 
     var body: some View {
         SectionView {
@@ -34,6 +35,15 @@ struct ProfileRow: View {
 
                     if case .custom = profile {
                         Button {
+                            confirmUpdate = true
+                        } label: {
+                            Image(systemName: "square.and.arrow.down")
+                        }
+                        .disabled(DevicesManager.shared.selectedDevice?.controller == nil)
+                        .help("Update Profile")
+                        .accessibilityLabel("Update Profile")
+
+                        Button {
                             deleteProfile()
                         } label: {
                             Image(systemName: "trash")
@@ -44,6 +54,12 @@ struct ProfileRow: View {
                         .hidden()
                 }
             }
+        }
+        .alert("Update Profile", isPresented: $confirmUpdate) {
+            Button("Update", action: updateProfile)
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Replace the settings in “\(name)” with the current camera settings?")
         }
         .onHover { isHovering in
             showIcons = isHovering
@@ -59,8 +75,18 @@ struct ProfileRow: View {
         case .defaultProfile:
             device.controller?.resetDefault()
         case .custom(let profile):
-            device.controller?.set(profile.settings!)
+            if let settings = ProfileManager.shared.settings(for: profile) {
+                device.controller?.set(settings)
+            }
         }
+    }
+
+    private func updateProfile() {
+        guard case let .custom(profile) = profile,
+              let controller = DevicesManager.shared.selectedDevice?.controller else {
+            return
+        }
+        ProfileManager.shared.updateProfile(profile, controller.getSettings())
     }
 
     private func deleteProfile() {
